@@ -8,7 +8,7 @@ import {
 } from "./professional-trader-engine-v1140.js";
 import { fetchProfessionalNewsContext } from "./professional-news-context-v1140.js";
 
-const APP_VERSION="1.14.0";
+const APP_VERSION="1.14.1";
 const PRO_UNIVERSE=["BTCUSDT","ETHUSDT"];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 
@@ -34,8 +34,13 @@ export class TradingState extends BaseTradingState {
 
   async scanSymbol(baseUrl,s,symbol){
     const candidate=await super.scanSymbol(baseUrl,s,symbol);
+    const costGuard=assessEntryCostGuard({
+      quote:candidate.marketQuote,
+      analysis:candidate.analysis,
+      config:safetyCostConfig(this.env,s),
+    });
     this._professionalCandidates ||= new Map();
-    this._professionalCandidates.set(symbol,candidate);
+    this._professionalCandidates.set(symbol,{...candidate,costGuard});
     return candidate;
   }
 
@@ -60,7 +65,7 @@ export class TradingState extends BaseTradingState {
     const costCfg=safetyCostConfig(this.env,s);
     const candidates=[...this._professionalCandidates.values()].map(candidate=>({
       ...candidate,
-      costGuard:assessEntryCostGuard({quote:candidate.marketQuote,analysis:candidate.analysis,config:costCfg}),
+      costGuard:candidate.costGuard || assessEntryCostGuard({quote:candidate.marketQuote,analysis:candidate.analysis,config:costCfg}),
     }));
 
     s.professionalDesk=ensureProfessionalDeskState(s.professionalDesk,cfg,Date.now());
