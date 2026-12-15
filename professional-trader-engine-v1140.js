@@ -153,7 +153,6 @@ export function evaluateProfessionalPlaybooks(candidate,context,cfg){
   const f=commonFeatures(candidate);
   const blocked=[];
   if(!f.costAllowed) blocked.push(candidate.costGuard?.reason||"COST_GUARD");
-  if(f.volume<=0) blocked.push("NO_VOLUME");
   if(f.volume>cfg.maxAbnormalVolume) blocked.push("ABNORMAL_VOLUME");
   if(f.atrPct<=0||f.atrPct>5) blocked.push("ABNORMAL_VOLATILITY");
   if(context?.riskMode==="RISK_OFF") blocked.push("RISK_OFF");
