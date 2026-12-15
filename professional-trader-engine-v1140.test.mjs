@@ -64,3 +64,11 @@ test("ranker compares playbooks across symbols rather than one strategy at a tim
   assert.ok(rows.some(x=>x.playbook==="BREAKOUT_MOMENTUM"));
   assert.ok(rows.some(x=>x.playbook==="MEAN_REVERSION"));
 });
+
+test("missing exchange volume does not disable trend playbook desk-wide",()=>{
+  const cand=c({vol:0});
+  const ctx=buildProfessionalContext([cand],{riskLevel:"NORMAL"});
+  const rows=evaluateProfessionalPlaybooks(cand,ctx,cfg);
+  assert.equal(rows.find(x=>x.playbook==="TREND_CONTINUATION").eligible,true);
+  assert.equal(rows.find(x=>x.playbook==="BREAKOUT_MOMENTUM").eligible,false);
+});
