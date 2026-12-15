@@ -264,6 +264,36 @@ function renderPerformance(s) {
   $("sampleStatus").className = `badge ${edgeFailed ? "live" : edgeProven ? "good" : "muted"}`;
 }
 
+function renderProfessionalDesk(s) {
+  const d = s.professionalDesk || {};
+  const p = d.portfolio?.performance || {};
+  const a = d.portfolio?.account || {};
+  const pos = d.portfolio?.position || null;
+  const ctx = d.context || {};
+  const news = d.newsContext || {};
+  const rankings = d.selector?.rankings || [];
+  const top = rankings.find((x) => x.eligible) || rankings[0] || null;
+  const playbook = String(d.selector?.activePlaybook || "CASH").replaceAll("_", " ");
+
+  $("deskStatus").textContent = p.status === "EDGE_PROVEN" ? "EDGE PROVEN" : p.status === "EDGE_NOT_PROVEN" ? "EDGE NOT PROVEN" : "PRO DESK ACTIVE";
+  $("deskStatus").className = `badge ${p.status === "EDGE_PROVEN" ? "good" : p.status === "EDGE_NOT_PROVEN" ? "live" : "paper"}`;
+  $("deskRiskMode").textContent = ctx.riskMode || "UNKNOWN";
+  $("deskPlaybook").textContent = playbook;
+  $("deskMarket").textContent = top?.symbol || pos?.symbol || "CASH";
+  $("deskScore").textContent = top ? Number(top.score || 0).toFixed(1) : "—";
+  $("deskPosition").textContent = pos ? `${pos.playbook.replaceAll("_", " ")} • ${pos.symbol} @ ${priceFmt(pos.entryPrice)}` : "FLAT / CASH";
+  $("deskEquity").textContent = money(a.equity || a.startingBalance || 10000);
+  $("deskClosed").textContent = Number(p.closedTrades || 0);
+  $("deskEvidence").textContent = `${Number(p.evidenceClosedTrades || 0)} / ${Number(p.evidenceTargetClosedTrades || 100)}`;
+  $("deskPf").textContent = p.profitFactor == null ? (p.closedTrades ? "∞" : "—") : Number(p.profitFactor).toFixed(2);
+  setSigned($("deskExpectancy"), p.expectancyUsd || 0, p.closedTrades ? money(p.expectancyUsd || 0) : "—");
+  $("deskBreadth").textContent = ctx.markets ? `${Number(ctx.breadthBullishPct || 0).toFixed(0)}% bullish • BTC ${ctx.btcRegime || "—"}` : "—";
+  $("deskNewsRisk").textContent = `${news.riskLevel || "UNKNOWN"} • ${news.status || "NOT CHECKED"}`;
+  $("deskRanking").textContent = rankings.length
+    ? rankings.slice(0, 3).map((x) => `${x.playbook.replaceAll("_", " ")} ${x.symbol} ${Number(x.score || 0).toFixed(0)}${x.eligible ? " ✓" : ""}`).join(" • ")
+    : "Menunggu cycle professional desk pertama.";
+}
+
 function renderStrategyV2(s) {
   const v2 = s.strategyV2 || {};
   const p = v2.performance || {};
@@ -461,6 +491,7 @@ function render(s) {
   renderRegime(s.signal || null, s.safety || {});
   renderDecisions(s.decisionLog || []);
   renderFinance(s);
+  renderProfessionalDesk(s);
   renderPerformance(s);
   renderStrategyV2(s);
   renderSafety(s);
