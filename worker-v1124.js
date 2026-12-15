@@ -7,8 +7,9 @@ import {
   updateProfessionalDesk,
 } from "./professional-trader-engine-v1140.js";
 import { fetchProfessionalNewsContext } from "./professional-news-context-v1140.js";
+import { assessQuoteIntegrity, VERIFIED_FRESH_QUOTE } from "./quote-integrity-v1111.js";
 
-const APP_VERSION="1.14.1";
+const APP_VERSION="1.14.2";
 const PRO_UNIVERSE=["BTCUSDT","ETHUSDT"];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 
@@ -34,13 +35,23 @@ export class TradingState extends BaseTradingState {
 
   async scanSymbol(baseUrl,s,symbol){
     const candidate=await super.scanSymbol(baseUrl,s,symbol);
+    const audit=assessQuoteIntegrity(candidate.marketQuote,{
+      nowMs:Date.now(),
+      maxAgeMs:Math.max(1000,Math.min(60000,Number(this.env.PAPER_EVIDENCE_MAX_QUOTE_AGE_MS||10000))),
+    });
+    const professionalQuote={
+      ...candidate.marketQuote,
+      quoteIntegrity:audit.valid?VERIFIED_FRESH_QUOTE:"UNVERIFIED",
+      quoteAgeMs:audit.ageMs,
+      quoteInvalidReason:audit.valid?null:audit.reason,
+    };
     const costGuard=assessEntryCostGuard({
-      quote:candidate.marketQuote,
+      quote:professionalQuote,
       analysis:candidate.analysis,
       config:safetyCostConfig(this.env,s),
     });
     this._professionalCandidates ||= new Map();
-    this._professionalCandidates.set(symbol,{...candidate,costGuard});
+    this._professionalCandidates.set(symbol,{...candidate,marketQuote:professionalQuote,costGuard});
     return candidate;
   }
 
