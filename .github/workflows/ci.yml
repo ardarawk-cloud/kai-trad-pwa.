@@ -30,8 +30,8 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Verify v1.13.1 worker entry
-        run: grep -q 'worker-v1123.js' wrangler.jsonc
+      - name: Verify v1.14.0 worker entry
+        run: grep -q 'worker-v1124.js' wrangler.jsonc
 
       - name: Build PWA
         run: npm run build
