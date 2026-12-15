@@ -331,12 +331,17 @@ function renderSafety(s) {
   const safety = s.safety || {};
   const breaker = safety.breaker || {};
   const recovery = safety.recoveryGate || {};
+  const dataBreaker = Boolean(breaker.active && breaker.reason === "API_ERROR_STREAK");
   const active = Boolean(safety.entryBlocked || breaker.active || safety.dailyLossBlocked);
   const maxLosses = Number(safety.maxConsecutiveLosses || recovery.threshold || 3);
   const activeLosses = Number(safety.activeLossStreak ?? safety.consecutiveLosses ?? 0);
   const closedLossRun = Number(safety.closedLossStreak ?? s.performance?.consecutiveLosses ?? activeLosses);
 
-  if (recovery.active) {
+  if (dataBreaker) {
+    $("safetyBadge").textContent = "MARKET DATA HALTED";
+  } else if (s.marketData?.status === "RETRYING") {
+    $("safetyBadge").textContent = "MARKET DATA RETRY";
+  } else if (recovery.active) {
     if (recovery.phase === "COOLDOWN") $("safetyBadge").textContent = "RECOVERY COOLDOWN";
     else if (recovery.allowProbation) $("safetyBadge").textContent = "PROBATION READY";
     else $("safetyBadge").textContent = "RECOVERY GATE";
@@ -396,8 +401,9 @@ function render(s) {
   $("signalAction").className = `signal ${action.toLowerCase()}`;
   $("confidence").textContent = s.signal ? `${s.signal.confidence}%` : "—";
   const entryBlocked = Boolean(s.safety?.entryBlocked || s.safety?.breaker?.active || s.safety?.dailyLossBlocked);
-  $("engineState").textContent = s.engine.running ? (entryBlocked ? "SCANNING" : "RUNNING") : "STOPPED";
-  $("engineState").className = s.engine.running && !entryBlocked ? "positive" : "";
+  const marketRetrying = s.marketData?.status === "RETRYING";
+  $("engineState").textContent = s.engine.running ? (marketRetrying ? "RETRYING" : entryBlocked ? "SCANNING" : "RUNNING") : "STOPPED";
+  $("engineState").className = s.engine.running && !entryBlocked && !marketRetrying ? "positive" : "";
 
   $("equity").textContent = money(s.account.equity);
   const totalReturn = s.account.startingBalance ? ((s.account.equity / s.account.startingBalance) - 1) * 100 : 0;
@@ -414,8 +420,11 @@ function render(s) {
   $("stopBtn").disabled = !s.engine.running;
   $("runBtn").disabled = s.engine.running;
   $("resetBtn").classList.toggle("hidden", s.mode !== "paper");
-  $("engineError").textContent = s.engine.lastError || "";
-  $("engineError").classList.toggle("hidden", !s.engine.lastError);
+  const friendlyEngineError = s.marketData?.status === "RETRYING"
+    ? "Market data kena rate-limit sementara • retry otomatis • engine tetap hidup."
+    : (s.engine.lastError || "");
+  $("engineError").textContent = friendlyEngineError;
+  $("engineError").classList.toggle("hidden", !friendlyEngineError);
 
   if (s.position) {
     $("positionEmpty").classList.add("hidden");
